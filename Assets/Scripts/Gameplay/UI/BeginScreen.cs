@@ -2,6 +2,7 @@ using Framework.Bootstrap;
 using Framework.Services.SceneFlow;
 using Framework.Services.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Gameplay.UI
@@ -53,6 +54,20 @@ namespace Gameplay.UI
                 aboutBtn.interactable = true;
                 aboutBtn.onClick.AddListener(OpenAbout);
             }
+        }
+
+        protected override void OnShow()
+        {
+            base.OnShow();
+
+            // 从 GameScene（尤其是 GameOver 流程）回到主界面时，
+            // PlayerController 可能把光标锁定并隐藏，这里恢复 UI 输入状态。
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (EventSystem.current != null)
+                EventSystem.current.enabled = true;
         }
 
         private void OpenSettings()

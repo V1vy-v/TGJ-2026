@@ -11,6 +11,7 @@ using Gameplay.Rendering;
 using Gameplay.UI;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Gameplay.Player
 {
@@ -70,11 +71,21 @@ namespace Gameplay.Player
 
         [Header("视野")]
         [SerializeField] private GameObject mazeVolume;
-        [SerializeField] private Light selfLight;
         [SerializeField] private CinemachineCamera cinemachineCamera;
 
         private bool _inMaze;
         private bool _footstepActive;
+
+        private bool _ambientSaved;
+        private AmbientMode _savedAmbientMode;
+        private Color _savedAmbientLight;
+        private float _savedAmbientIntensity;
+
+        private bool _sunSaved;
+        private float _savedSunIntensity;
+
+        private bool _reflectionSaved;
+        private float _savedReflectionIntensity;
         
         #endregion
 
@@ -110,14 +121,14 @@ namespace Gameplay.Player
 
             _glasses = new PlayerGlasses();
             _pulse = new PlayerPulse(transform, playerConfig.Pulse, _gameAudio);
-            if (selfLight != null && cinemachineCamera != null)
+            if (cinemachineCamera != null)
             {
                 _vision = new PlayerVision(
-                    selfLight, cinemachineCamera, orbitalFollow, _glasses, playerConfig.Vision);
+                    cinemachineCamera, orbitalFollow, _glasses, playerConfig.Vision);
             }
             else
             {
-                Debug.LogError("[PlayerController] selfLight 或 cinemachineCamera 未赋值，视野切换不会生效");
+                Debug.LogError("[PlayerController] cinemachineCamera 未赋值，视野切换不会生效");
             }
 
             _dialogue.Ended += OnDialogueEnded;
@@ -225,7 +236,24 @@ namespace Gameplay.Player
             if (mazeVolume != null)
                 mazeVolume.SetActive(true);
 
-            MazeBlackoutFeature.SetEnabled(true);
+            SaveAmbient();
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.black;
+            RenderSettings.ambientIntensity = 0f;
+            DynamicGI.UpdateEnvironment();
+
+            if (RenderSettings.sun != null)
+            {
+                _savedSunIntensity = RenderSettings.sun.intensity;
+                _sunSaved = true;
+                RenderSettings.sun.intensity = 0f;
+            }
+
+            _savedReflectionIntensity = RenderSettings.reflectionIntensity;
+            _reflectionSaved = true;
+            RenderSettings.reflectionIntensity = 0f;
+
+            MazeBlackoutFeature.SetEnabled(false);
         }
 
         public void ExitMaze()
@@ -240,8 +268,39 @@ namespace Gameplay.Player
                 mazeVolume.SetActive(false);
             
             ScanRendererFeature.Instance?.StopPulse();
+            if (_sunSaved && RenderSettings.sun != null)
+            {
+                RenderSettings.sun.intensity = _savedSunIntensity;
+                _sunSaved = false;
+            }
+            if (_reflectionSaved)
+            {
+                RenderSettings.reflectionIntensity = _savedReflectionIntensity;
+                _reflectionSaved = false;
+            }
+            RestoreAmbient();
+            DynamicGI.UpdateEnvironment();
             MazeBlackoutFeature.SetEnabled(false);
         }
+
+        private void SaveAmbient()
+        {
+            if (_ambientSaved) return;
+            _savedAmbientMode = RenderSettings.ambientMode;
+            _savedAmbientLight = RenderSettings.ambientLight;
+            _savedAmbientIntensity = RenderSettings.ambientIntensity;
+            _ambientSaved = true;
+        }
+
+        private void RestoreAmbient()
+        {
+            if (!_ambientSaved) return;
+            RenderSettings.ambientMode = _savedAmbientMode;
+            RenderSettings.ambientLight = _savedAmbientLight;
+            RenderSettings.ambientIntensity = _savedAmbientIntensity;
+            _ambientSaved = false;
+        }
+
         public void TeleportTo(Vector3 position, Quaternion rotation)
         {
             if (controller != null)

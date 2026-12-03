@@ -20,7 +20,8 @@ namespace Gameplay.UI
             if (_ui == null || Keyboard.current == null)
                 return;
 
-            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "GameScene")
+            string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (sceneName != "GameScene" && !sceneName.StartsWith("TestScene"))
                 return;
 
             if (!Keyboard.current.escapeKey.wasPressedThisFrame)

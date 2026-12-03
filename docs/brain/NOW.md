@@ -46,3 +46,10 @@
 - 视角（第一人称 / 第三人称）未定。
 - 迷宫是手工搭还是程序生成，未定。
 - 具体解谜机制与机关类型未定。
+## 2026-12-03 会话
+
+- 资源整理：删除 Toon 包、BlackoutTest 之外的测试资源、Mirza Beig、无用包；LocalUpdates / ImportedLocalTest 收敛到 Art/Environment；Yoo 拆到 Art/Audio/Configs/Prefabs/Animation；Assets 约 725MB。
+- 加载动画 BMP→PNG：284MB → 6.3MB（GUID 保留）。
+- 迷宫光照 B：Maze1/2 墙体脱离 lightmap；Telepot2/5 用子物体 LampLight（10/3 Soft）；Door2 换成场景根 DoorLamp（10/3 无阴影）；进/出迷宫切 ambient、太阳、reflection + DynamicGI。
+- 已知：Telepot2/5 根 Light、Door2/light 已禁用但删不掉（Unity 保存时恢复）；生效的是 LampLight 与 DoorLamp。
+- 相机/FOV 由用户自行调整，代码未动。
